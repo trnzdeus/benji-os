@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benji OS · Case study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a calm, well-set case study; facts first, no flourish.
+   IDEA: an engineering one-pager: summary strip, then problem, role, architecture, decisions, status.
+   PICTURE: the five-layer architecture, drawn as a stack with the two data loops beside it.
+   COLOUR and TYPE: deep green field for the header, white page, signal lime and one coral; Inter Tight titles, Inter text.
+   LAYOUT: single 760px reading column; the diagram and tables widen to 1040px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1714);--ink:light-dark(#14201c,#e6eeea);--muted:light-dark(#53625d,#9fb1aa);
+  --line:light-dark(#dfe6e3,#24332e);--soft:light-dark(#f3f6f4,#16221e);
+  --field:#00463c;--onfield:#ffffff;--lime:#e6f5c8;--coral:#ff6f59;--accent:light-dark(#00463c,#9fe0c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+.col{max-width:760px;margin:0 auto;padding:0 max(5vw,16px)}
+.wide{max-width:1040px;margin:0 auto;padding:0 max(5vw,16px)}
+
+header{background:var(--field);color:var(--onfield)}
+header .col{padding-top:clamp(40px,7vw,88px);padding-bottom:clamp(32px,5vw,56px)}
+header .kick{color:var(--lime);font-weight:600;font-size:15px;margin:0 0 14px}
+header h1{font-size:clamp(34px,5.4vw,52px);letter-spacing:-.015em}
+header .lede{font-size:19px;line-height:1.5;margin:18px 0 0;color:#d6e6df;max-width:62ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;font-weight:600;text-decoration:none}
+.cta .p{background:var(--lime);color:#0c2a23}
+.cta .s{border:1px solid rgba(255,255,255,.35);color:#fff}
+.cta a:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line)}
+.facts div{padding:18px 20px;border-right:1px solid var(--line)}
+.facts div:last-child{border-right:0}
+.facts dt{font-size:13px;color:var(--muted);margin:0 0 4px}
+.facts dd{margin:0;font-weight:600;font-size:15.5px;line-height:1.4}
+@media(max-width:760px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(2){border-right:0}.facts div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+
+section{margin-top:clamp(40px,5vw,64px)}
+section h2{font-size:clamp(24px,3vw,30px);margin-bottom:14px;letter-spacing:-.01em}
+section p{margin:0 0 14px}
+.note{font-size:14px;color:var(--muted)}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:18px;margin-top:18px;align-items:stretch}
+.lys{display:flex;flex-direction:column;gap:8px}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:14px 16px;background:var(--soft)}
+.layer h3{font-size:16px}
+.layer h3 small{display:block;font:500 13px/1.3 Inter,sans-serif;color:var(--muted);margin-top:3px}
+.layer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.layer li{font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+.layer.rec{background:var(--field);border-color:var(--field);color:#fff}
+.layer.rec h3 small{color:#bcd6cc}
+.layer.rec li{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#fff}
+.loops{display:flex;flex-direction:column;gap:8px}
+.loop{flex:1;border:1px dashed var(--muted);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;justify-content:center}
+.loop b{display:block;font-family:"Inter Tight",sans-serif;font-size:15px;margin-bottom:4px}
+.loop.up{border-color:var(--coral)}
+.loop.down{border-color:var(--accent)}
+@media(max-width:820px){.arch{grid-template-columns:minmax(0,1fr)}.loops{flex-direction:row}.layer{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.loops{flex-direction:column}}
+
+/* decisions */
+.dec{counter-reset:d;list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:16px}
+.dec li{counter-increment:d;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px}
+.dec li::before{content:counter(d);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;font:600 14px "Inter Tight",sans-serif;color:var(--accent)}
+.dec b{font-family:"Inter Tight",sans-serif;font-size:17px}
+.dec span{color:var(--muted);font-size:15.5px}
+
+/* status table */
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td:first-child{font-weight:600;width:34%}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.b{background:var(--lime);color:#0c2a23}
+.pr{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:500}.stack td:empty{display:none}}
+
+footer{margin-top:clamp(48px,6vw,72px);border-top:1px solid var(--line)}
+footer .col{padding-top:22px;padding-bottom:40px;font-size:14px;color:var(--muted)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header>
+  <div class="col">
+    <p class="kick">Case study · Product and interface design</p>
+    <h1>Benji OS: an AI-assisted record for enterprise account management</h1>
+    <p class="lede">A purpose-built account record for an Enterprise Account Management (EAM) team, plus a silent companion that listens on customer calls and keeps that record up to date. A person confirms every fact before it counts.</p>
+    <div class="cta">
+      <a class="p" href="benji-os/">Open the interactive prototype</a>
+      <a class="s" href="#architecture">See the architecture</a>
+    </div>
+  </div>
+</header>
+
+<div class="wide">
+  <dl class="facts">
+    <div><dt>My role</dt><dd>Concept, product and interface design</dd></div>
+    <div><dt>Team</dt><dd>Two people: me, plus a teammate on the data structure</dd></div>
+    <div><dt>Built with</dt><dd>HTML, CSS and JavaScript, built by directing Claude</dd></div>
+    <div><dt>Status</dt><dd>Concept and interactive prototype; pilot proposed</dd></div>
+  </dl>
+</div>
+
+<main>
+<section class="col">
+  <h2>The problem</h2>
+  <p>Enterprise Account Management is a structured programme for growing relationships with a company’s largest customers. Each account moves through a twelve-month journey of six stages: Enter, Retain, Adopt, Seed, Convert and Advocate. It moves on only when 20 gate items, such as “CISO access gained” or “Advocacy agreed”, have evidence behind them. Progress is measured by 30 KPIs grouped under five questions, starting with “Do we know them?”.</p>
+  <p>Most of that evidence never reaches a CRM. A CRM account record is designed for deals and pipeline, so stakeholder maps, trust built on calls, the customer’s estate and the effort behind each result end up spread across the help desk, mail, meetings and people’s heads. That leaves the team’s work largely invisible, and the KPIs can’t be measured reliably.</p>
+  <p>The goal: one record shaped around the journey, kept current without asking account managers to fill in forms after every call.</p>
+</section>
+
+<section class="col">
+  <h2>My role</h2>
+  <p>I came up with the concept and led the product and interface design. I worked out how the EAM journey, gates and KPIs map onto data, wrote the system architecture and the rules it follows, and designed every screen of the prototype. A teammate designed the underlying data structure, which followed the interface as it changed.</p>
+  <p>Neither of us writes code by hand. I built the prototype by directing Claude, then iterated on it the way you would with an engineer: writing specs, reviewing builds, and rejecting what didn’t work for an uninitiated user.</p>
+</section>
+
+<section class="wide" id="architecture">
+  <div style="max-width:760px">
+    <h2>Architecture</h2>
+    <p>Five layers. People work in the top layer, and everything they see comes from the record in layer 4. Nothing above the record keeps its own copy of the data.</p>
+  </div>
+  <div class="arch">
+    <div class="lys" role="list" aria-label="Five layers of Benji OS, top to bottom">
+      <div class="layer" role="listitem" style="--c:var(--coral)"><h3>1 · Where people work<small>See it and act on it</small></h3>
+        <ul><li>Companion on the laptop: live cues during calls</li><li>Benji OS app: My day, account workspace</li><li>Views for technician, governance and management</li></ul></div>
+      <div class="layer" role="listitem" style="--c:#2a6fd6"><h3>2 · Capture<small>How each fact gets in</small></h3>
+        <ul><li>Call and meeting transcription</li><li>AI-drafted notes, reviewed by a person</li><li>Scheduled read-only pulls</li><li>Entry review for live accounts</li></ul></div>
+      <div class="layer" role="listitem" style="--c:#7a3eb1"><h3>3 · Reasoning<small>What it means, what’s next</small></h3>
+        <ul><li>Cue engine</li><li>Suggest, then confirm</li><li>Gate checks</li><li>KPI and scorecard calculation</li><li>Blocker alerts</li></ul></div>
+      <div class="layer rec" role="listitem" style="--c:#00463c"><h3>4 · The record<small>What we know, and how it connects</small></h3>
+        <ul><li>Per account: People, Infrastructure, Engagement, Leadership, Commercial</li><li>Shared knowledge across accounts, names removed</li><li>53 data points, 30 KPIs</li></ul></div>
+      <div class="layer" role="listitem" style="--c:#8a96a0"><h3>5 · Sources<small>Read only</small></h3>
+        <ul><li>CRM</li><li>Help desk</li><li>Mail and calendar</li><li>Calls</li><li>Billing and analytics</li><li>Product knowledge</li><li>Public company news</li></ul></div>
+    </div>
+    <div class="loops">
+      <div class="loop up"><b>Write loop</b>Calls, technician reviews and scheduled pulls write into the record, going down from layers 2 and 5 into layer 4.</div>
+      <div class="loop down"><b>Read loop</b>The record feeds layer 1: cues on the next call, gate checks, the scorecard and alerts.</div>
+    </div>
+  </div>
+</section>
+
+<section class="col">
+  <h2>Key design choices</h2>
+  <ol class="dec">
+    <li><b>Suggest, then confirm</b><span>Anything the AI infers from a call is saved as a suggestion, with its source and the moment in the call. It counts towards a gate, KPI or alert only after a person confirms it, so the scorecard never rests on an unchecked guess.</span></li>
+    <li><b>Draft, don’t ask for forms</b><span>The companion drafts meeting notes, call outcomes and battle cards from the transcript. The account manager edits and confirms rather than typing from scratch, which keeps data entry close to zero.</span></li>
+    <li><b>Read only, alongside existing systems</b><span>Benji OS reads from the CRM and other systems and writes nothing back during a pilot. Other teams keep working as they do today, and the CRM stays the source for deals and renewals.</span></li>
+    <li><b>Provenance on every field</b><span>Every value shows where it came from, when, and whether a person has confirmed it. Gates move on evidence, so the evidence has to be visible.</span></li>
+    <li><b>A record shaped like the work</b><span>The record holds the journey itself: stage, gate evidence, time in stage, trust acts, competitor estate, and time and spend per activity. Effort becomes visible, not just outcomes.</span></li>
+    <li><b>Private where it should be</b><span>Personal context (the “Rolodex”) is visible only to the account team, with a consent flag and date on every entry. Knowledge shared across accounts has customer names removed.</span></li>
+  </ol>
+</section>
+
+<section class="col">
+  <h2>What’s built and what’s proposed</h2>
+  <table class="stack">
+    <thead><tr><th>Piece</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Interactive prototype</td><td><span class="tag b">Built</span></td><td>Three role-based views, account workspace, journey and gates, blockers, licence estate, ontology, programme scorecard. Runs on fictional sample data.</td></tr>
+      <tr><td>Journey, KPI and data model</td><td><span class="tag b">Built</span></td><td>Six stages, 20 gate items, 30 KPIs and 53 data points, each mapped from its source to where it is used.</td></tr>
+      <tr><td>Architecture and rules</td><td><span class="tag b">Written</span></td><td>Five layers, suggest-then-confirm, provenance, access and privacy rules.</td></tr>
+      <tr><td>Call companion</td><td><span class="tag pr">Proposed</span></td><td>Live transcription and cues during calls; to be tested on recorded calls first.</td></tr>
+      <tr><td>Live data pulls and entry review</td><td><span class="tag pr">Proposed</span></td><td>Read-only connectors, and an AI review that places existing accounts in the journey for the owner to confirm.</td></tr>
+      <tr><td>Public-signals monitor</td><td><span class="tag pr">Proposed</span></td><td>Daily watch for reorganisations, leadership changes and budget news, using licensed feeds only, with a privacy review before launch.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="col">
+  <h2>What I’d test next</h2>
+  <p>Whether account managers trust AI-drafted call records enough to confirm them in one click, and how many cues during a call are too many. Both are answered best by watching people use the prototype, which is why it exists.</p>
+  <div class="cta" style="margin-top:20px"><a class="p" href="benji-os/" style="background:var(--field);color:#fff">Open the interactive prototype</a></div>
+  <p class="note" style="margin-top:14px">In the prototype, pick a view, then open the sample account. Changes you make stay in your browser.</p>
+</section>
+</main>
+
+<footer><div class="col">
+  Independent concept project. All companies, people, products and figures shown are fictional, and no real customer data is used.
+</div></footer>
+
+</body>
+</html>
